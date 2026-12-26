@@ -724,9 +724,9 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` su prvi API i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos akreditiva treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` prijavljuje samo redigovano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` zadržava svoje lokalno SQLite ponašanje i ne zahtijeva da server radi.
+`providers add/import/auth/edit/remove` su prvi API i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos akreditiva treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` prijavljuje samo redigovano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` čita bazu podataka ove mašine i ne zahteva da server radi. Za udaljeni server pogledajte [Naredbe koje ostaju na vašem računalu](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
-Za prilagođeni čvor kompatibilan sa OpenAI ili Anthropic, priložite vjerodajnice čvoru ID koji vraća `omniroute nodes add`, koristeći `omniroute keys add "$NODE_ID" --stdin`. Ovo zahtijeva pokrenuti poslužitelj i autentifikaciju upravljanja za aktivni kontekst. CLI koristi `POST /api/providers`, koji provjerava valjanost čvora i kopira njegove postavke krajnje točke u vezu. Čvor koji nedostaje, neuspjeh autorizacije ili nedostupan poslužitelj vraća grešku bez kreiranja lokalnih rezervnih vjerodajnica.
+Za prilagođeni čvor kompatibilan sa OpenAI ili Antropic, priložite vjerodajnice čvoru ID koji vraća `omniroute nodes add`, koristeći `omniroute keys add "$NODE_ID" --stdin`. Ovo zahtijeva pokrenuti poslužitelj i autentifikaciju upravljanja za aktivni kontekst. CLI koristi `POST /api/providers`, koji provjerava valjanost čvora i kopira njegove postavke krajnje točke u vezu. Čvor koji nedostaje, neuspjeh autorizacije ili nedostupan poslužitelj vraća grešku bez kreiranja lokalnih rezervnih vjerodajnica.
 
 `nodes add --base-url` postavlja krajnju tačku čvora; razlikuje se od adrese servera u `OMNIROUTE_BASE_URL`. Za OpenAPI datoteke koristite `omniroute openapi dump --format json --out ./openapi.json`; globalni `--output` odabire CLI formatiranje prikaza, a ne odredišni naziv datoteke.
 
@@ -748,11 +748,11 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` is** samo lokalno** (direktno SQLite čitanje, bez HTTP rute) i namjerno prints/writes** otvoreni tekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` vrijednosti — to je karakteristika, a ne greška. Ništa se ne čita iz baze podataka i ništa se ne dešifruje, bez `--force`. stderr baner upozorenja se uvijek ispisuje prije nego što se emituje bilo kakav otvoreni tekst. Zahtijeva da se postavi `STORAGE_ENCRYPTION_KEY`. Polje koje nije uspjelo dešifrirati (zastarjeli ključ, oštećeni šifrirani tekst) prijavljuje se kao `<field>DecryptFailed: true` umjesto da prekine cijeli izvoz ili procuri osnovnu grešku.
+`auth export` is** samo lokalno** (direct SQLite read, no HTTP route) and intentionally prints/writes** otvoreni tekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` values — that is the feature, not a bug. Nothing is read from the database, and nothing is decrypted, without `--force`. A stderr warning banner always prints before any plaintext is emitted. Zahtijeva da se postavi `STORAGE_ENCRYPTION_KEY`. Polje koje nije uspjelo dešifrirati (zastarjeli ključ, oštećeni šifrirani tekst) prijavljuje se kao `<field>DecryptFailed: true` umjesto da prekine cijeli izvoz ili procuri osnovnu grešku.
 
 ### Druge podkomande
 
-Ovo pretpostavlja rad OmniRoute servera, osim ako nije drugačije navedeno:
+These assume a running OmniRoute server, unless noted otherwise:
 
 ```bash
 omniroute status                       # Comprehensive runtime status
@@ -790,15 +790,15 @@ omniroute completion                   # Generate shell completion
 
 ### Zajedničke zastave
 
-| Zastava             | Opis                                                          |
-| ------------------- | ------------------------------------------------------------- |
-| `--no-open`         | Nemojte automatski otvarati pretraživač pri startu            |
-| `--port <n>`        | Nadjačajte API port (zadano 20128)                            |
-| `--mcp`             | Pokreni kao MCP server preko stdio-a (za IDEs)                |
-| `--non-interactive` | CI način rada (bez upita; čita iz env/flags)                  |
-| `--json`            | Mašinski čitljiv JSON izlaz (liječnik, pružaoci usluga, itd.) |
-| `--help`, `-h`      | Prikaži pomoć specifičnu za komandu                           |
-| `--version`, `-v`   | Odštampajte instaliranu verziju                               |
+| Zastava             | Opis                                                   |
+| ------------------- | ------------------------------------------------------ |
+| `--no-open`         | Nemojte automatski otvarati pretraživač pri startu     |
+| `--port <n>`        | Nadjačajte API port (zadano 20128)                     |
+| `--mcp`             | Pokreni kao MCP server preko stdio-a (za IDEs)         |
+| `--non-interactive` | CI način rada (bez upita; čita iz env/flags)           |
+| `--json`            | Machine-readable JSON output (doctor, providers, etc.) |
+| `--help`, `-h`      | Prikaži pomoć specifičnu za komandu                    |
+| `--version`, `-v`   | Odštampajte instaliranu verziju                        |
 
 ---
 

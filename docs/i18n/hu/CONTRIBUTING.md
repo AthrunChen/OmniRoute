@@ -166,7 +166,7 @@ Hatókörök (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -213,8 +213,8 @@ Fedezeti megjegyzések:
 - `npm run test:coverage` törli `coverage/` t a `c8` futtatása előtt. Méri a fő egység tesztkészletének forráslefedettségét, nem tartalmazza `tests/**` és tartalmazza `open-sse/**`.
 - `--check-coverage` jelzői 60%-os statements/lines/functions/branches. érvényesítenek. Ez [`AGENTS.md`](../../../AGENTS.md) 9. kemény szabályának abszolút alsó szintje, nem pedig az a sáv, amely a húzási kérést dönti el.
 - A blokkoló sáv a lefedettségi racsnis: a `coverage.*` mutató [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), a CI alapján megítélve** Lefedettség** ellenőrzés. Az aktuális értékeket abból a fájlból olvassa be, ne egy doc-ból: a kiadás `npm run quality:ratchet -- --update`-vel szigorítja őket. A 60%-os padlón áthaladó futás még mindig tönkreteheti a racsnit.
-- Egy tipikus fejlesztőgépen előfordulhat, hogy a monolit `npm run test:coverage` nem fejeződik be. Az egész programcsomag több tíz gigabájt nyers V8-as lefedettséget ír, és `c8` a futás végén az egészet hajtogatja. CI nem így futtatja. Minden egységszilánk összehajtja a saját lefedettségét, és a Lefedettség feladat egyetlen jelentésbe egyesíti a szilánk eredményeit ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), "Egységlefedettség: szilánkonként egyesítve" és "A lefedettségi racsnis `test-coverage`-ben fut" szakaszok).
-- A lehívási kérés eredményének elolvasásához nyissa meg azt** Lefedettség** ellenőrzés. A munka összefoglalója tartalmazza a lefedettségi jelentést és a racsnis eredményt, a `coverage-report` műtermék pedig `coverage-summary.json` és `coverage-report.md` értékeket tartalmazza. A feladat csak akkor fut le, ha minden egységszilánk futott és átment. Vázlatos lehívási kérelemnél a CI úgy minősíti, hogy nincs kódmódosítás, vagy egy piros szilánk után,** Lefedettség** kihagyottként jelenik meg, összefoglalás vagy műtermék nélkül. Egy nem vázlatos lekérési kérelemnél, amely megváltoztatja a kódot, és ennek a lerakatnak egy ágából lett megnyitva, a**PR Coverage Comment** állás megjegyzésként teszi közzé a jelentést. Amikor a Lefedettség nem futott, a megjegyzés szerint a lefedettség műterméke nem volt elérhető.
+- Egy tipikus fejlesztőgépen előfordulhat, hogy a monolit `npm run test:coverage` nem fejeződik be. Az egész programcsomag több tíz gigabájt nyers V8-as lefedettséget ír, és `c8` a futás végén az egészet hajtogatja. CI nem így futtatja. Each unit shard folds its own coverage, and the Coverage job combines the shard results into one report ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sections "Unit coverage: merged per shard" and "The coverage ratchet runs in `test-coverage`").
+- To read the result that decides a pull request, open its** Lefedettség** ellenőrzés. A munka összefoglalója tartalmazza a lefedettségi jelentést és a racsnis eredményt, a `coverage-report` műtermék pedig `coverage-summary.json` és `coverage-report.md` értékeket tartalmazza. A feladat csak akkor fut le, ha minden egységszilánk futott és átment. On a draft pull request, on a pull request the CI classifies as having no code changes, or after a red shard,** Lefedettség** kihagyottként jelenik meg, összefoglalás vagy műtermék nélkül. On a non-draft pull request that changes code and was opened from a branch of this repository, the**PR Coverage Comment** állás megjegyzésként közzéteszi a jelentést. When Coverage did not run, that comment says the coverage artifact was not available.
 - Ha egy PR megváltoztatja a gyártási kódot `src/`, `open-sse/`, `electron/` vagy `bin/` fájlokban, akkor ugyanabban a PR ben automatikus teszteket kell hozzáadnia vagy frissítenie.
 - `npm run coverage:report` kinyomtatja a részletes, fájlonkénti jelentést a legutóbbi lefedettségről
 - `npm run test:coverage:legacy` megőrzi a régebbi mérőszámot a történelmi összehasonlításhoz
@@ -222,21 +222,21 @@ Fedezeti megjegyzések:
 
 ### Pull Request Requirements
 
-A PR megnyitása előtt használja a [Hozzájárulás Golden Path funkcióját](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a módosított hurok futtatásához. A CI felelőssége a teljes egységcsomag ( CI-ben feldarabolva, lásd: [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, a lefedettségi padló és a racsnis (lásd fent a PR Lefedettségi megjegyzések #8084), valamint a termelési build a — felelőssége
+A PR megnyitása előtt használja a [Hozzájárulás Golden Path funkcióját](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a módosított hurok futtatásához. The full unit suite (sharded in CI, see [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, the coverage floor and ratchet (see "Coverage notes" above), and the production build are CI's responsibility — running them locally adds no signal the PR checks will not already give you, and on smaller machines it can saturate the host (#8084):
 
-- Futtassa a módosítást lefedő tesztfájlokat: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Futtassa a módosítást lefedő tesztfájlokat: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Fuss `npm run lint`
 - Vegye fel vagy frissítse az automatikus teszteket ugyanabban a PR ban, amikor a gyártási kód megváltozik
-- `node:test` fájlokban minden legfelső szintű `await` (például `await import(...)`) tegyen az első `test()` / `describe()` elé: `--test-force-exit` alatt az utána regisztrált tesztek csendben soha nem futhatnak le (#18045; kényszeríti `npm run check:test-tla-order`)
+- In `node:test` files, put every top-level `await` (such as `await import(...)`) before the first `test()` / `describe()`: under `--test-force-exit`, tests registered after it can silently never run (#18045; enforced by `npm run check:test-tla-order`)
 - A módosított vagy hozzáadott tesztfájlokat szerepeltesse a PR leírásában, amikor megváltozik a gyártási kód
-- Ellenőrizze a SonarQube eredményt a PR, amikor a projekttitkok konfigurálva vannak CI ben
+- Check the SonarQube result on the PR when the project secrets are configured in CI
 
-Jelenlegi tesztállapot:** 122 egységnyi tesztfájl** borítás:
+Jelenlegi tesztállapot:** 122 egységnyi tesztfájl** borító:
 
 - Szolgáltató fordítók és formátumkonverzió
 - Sebességkorlátozás, megszakító és rugalmasság
 - Szemantikus gyorsítótár, idempotencia, folyamatkövetés
-- Adatbázis műveletek és séma (21 DB modul)
+- Adatbázis műveletek és séma
 - OAuth folyamatok és hitelesítés
 - API végpont ellenőrzése (Zod v4)
 - MCP szervereszközök és hatókör érvényesítése
@@ -294,7 +294,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -312,7 +312,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -404,7 +404,7 @@ Adja hozzá a modelldefiníciókat az `open-sse/config/providerRegistry.ts` fáj
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Nyissa meg a PR, és adja hozzá `Closes #<issue>` a leírásához.

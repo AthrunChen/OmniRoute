@@ -749,7 +749,7 @@ OpenAI API (o'z-o'zidan joylashtirilgan proksi-server, vLLM, uchinchi tomon agre
 
 1. **Provayderlar → Qo'shish OpenAI Mos keladi** .
 2. **Ism** : tugun uchun ekran yorlig'i.
-3. **Prefiks** : marshrutlash nomi. Mijozlar modellarni `<prefix>/<model>` deb atashadi, shuning uchun `mygw` prefiksi bo'lgan tugun `mygw/gpt-4o-mini` xizmat qiladi. Majburiy; hech qanday belgi cheklovi yo'q.
+3. **Prefiks** : marshrutlash nomi. Clients call models as `<prefix>/<model>`, so a node with prefix `mygw` serves `mygw/gpt-4o-mini`. Majburiy; hech qanday belgi cheklovi yo'q.
 4. **API turi** : shlyuz xizmat ko'rsatadigan so'nggi nuqta oilasi (Chatni yakunlash, javoblar, o'rnatishlar, audio, tasvirlar).
 5. **Asosiy URL** : API ildizi, `/v1` gacha va shu jumladan (masalan `https://gateway.example.com/v1`), toʻliq `/chat/completions` yoʻli emas. Nostandart yo'llari bo'lgan shlyuzlar ularni o'rnatadi** Kengaytirilgan sozlamalar** (chat yo'li, modellar yo'li).
 6. The**API kaliti (tekshirish uchun)** maydon faqat ulanishni tekshiradi. Tugunni yaratgandan so'ng, uni oching va foydalaning** Ulanish qo'shish** so'rovlar foydalanadigan kalitni saqlash uchun.
@@ -758,21 +758,21 @@ Tugun `openai-compatible-<apiType>-<uuid>` shaklining ichki identifikatorini ola
 
 #### Zaxiralangan prefikslar
 
-Prefiks o'rnatilgan provayderning identifikatori yoki taxalluslari (masalan `openai`, `cf`) yoki iste'fodagi provayderning identifikatori bo'lishi mumkin emas. Modelni hal qiluvchi maxsus tugunlardan oldin o'rnatilgan identifikatorlar va taxalluslarni tekshiradi, shuning uchun bu prefikslardan birini ishlatadigan tugun hech qachon trafikni qabul qilmaydi: `<prefix>/model` uning o'rniga o'rnatilgan provayderga o'tadi yoki agar provayder iste'foga chiqqan bo'lsa, yopilmaydi. Bunday prefiksli tugun yaratish yoki tahrirlash quyidagi hollarda rad etiladi:
+Prefiks o'rnatilgan provayderning identifikatori yoki taxalluslari (masalan `openai`, `cf`) yoki iste'fodagi provayderning identifikatori bo'lishi mumkin emas. The model resolver checks built-in ids and aliases before custom nodes, so a node using one of those prefixes would never receive traffic: `<prefix>/model` would go to the built-in provider instead, or fail closed if that provider was retired. Bunday prefiksli tugun yaratish yoki tahrirlash quyidagi hollarda rad etiladi:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Aniq prefiksni tanlang (`mygw`, `acme-proxy`). Agar maxsus tugunga so'rovlar o'rnatilgan provayder yoki uning hisobga olish ma'lumotlarini nomlashda xatolik bilan bajarilmasa, tugunning prefiksi saqlanganligini tekshiring: ushbu qoida mavjud bo'lgunga qadar saqlangan tugunlar hali ham saqlanadi, lekin ularning o'rnatilgan provayderga prefiks yo'nalishlari. Tugunni tahrirlang va unga yangi prefiks bering.
+Aniq prefiksni tanlang (`mygw`, `acme-proxy`). If requests to a custom node fail with an error that names a built-in provider or its credentials, check whether the node's prefix is reserved: nodes saved before this rule existed are still stored, but their prefix routes to the built-in provider. Tugunni tahrirlang va unga yangi prefiks bering.
 
 #### Har bir ulanish uchun shlyuz variantlari
 
-Bu kalitlar ulanishning `providerSpecificData` ga kiradi (masalan, `PUT /api/providers/{id}` orqali):
+These keys go in a connection's `providerSpecificData` (for example via `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (integer, 1–1024) — shlyuzi uzun asbob nomlarini rad etadigan OpenAI chat formatiga mos ulanishlar uchun. Uzunroq nomlar qisqa taxalluslar sifatida yuboriladi va javobda tiklanadi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go va Muse Code allaqachon sozlamasiz 64 ta belgidan ortiq taxallus nomlarini olgan. Ulanish qiymati Azure OpenAI / Azure AI Foundry sukut bo‘yicha (qattiqroq shlyuz ortidagi Azure ulanishi) o‘rnini bosadi va moslashtirilgan mos tugun uchun cheklovni o‘rnatadi; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go va Muse Code registr limitini saqlab qoladi va uni e'tiborsiz qoldiradi.
-- `quotaEndpoint` — shlyuzning quota/credits so‘nggi nuqtasi, asboblar panelidagi kvotalar chizig‘i va kvotadan xabardor marshrutlash uchun o‘qing. OpenAI va antropik mos keladigan ulanishlarda ishlaydi; to'liq shakl `open-sse/services/usage/openaiCompatible.ts` hujjatlashtirilgan.
-- `cache.cacheControlPassthrough`: mijoz `cache_control` markerlarini LiteLLM yoki antropik proksi-serverlar kabi qabul qiluvchi yuqori oqimlar uchun OpenAI formatidagi so‘rovlarda saqlash uchun uni `"openai-format"` ga sozlang. U sukut bo'yicha o'chirilgan. OpenAI-mos ulanishlar, shuningdek, asboblar panelida mavjud** Keshni boshqarish o'tish yo'li** ulanishni qo'shish va tahrirlash dialog oynalarida. Bu variant o'z-o'zidan etarli emas. Bilan** Mijoz keshini boshqarish** avtomatik rejimda (standart) markerlar faqat Claude Code so'rovlari uchun saqlanadi va faqat ulanish `cache.supportsPromptCaching` `true` ga o'rnatganda, quyidagi misolda bo'lgani kabi. Ularni har bir mijoz uchun saqlash uchun tanlang** Har doim saqlang** o'rniga. `PUT` butun `cache` ob'ektini almashtiradi, shuning uchun ikkala kalitni ham yuboring.
+- `toolNameMaxLength` (integer, 1–1024) — for OpenAI chat-format compatible connections whose gateway rejects long tool names. Longer names are sent as short aliases and restored in the response. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code already alias names over 64 characters with no setting. A connection value replaces the Azure OpenAI / Azure AI Foundry default (an Azure connection behind a stricter gateway) and sets the limit for a custom compatible node; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code keep their registry limit and ignore it.
+- `quotaEndpoint` — the gateway's quota/credits endpoint, read for the dashboard quota strip and quota-aware routing. Works on both OpenAI- and Anthropic-compatible connections; to'liq shakl `open-sse/services/usage/openaiCompatible.ts` hujjatlashtirilgan.
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control` markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or Anthropic-compatible proxies. U sukut bo'yicha o'chirilgan. OpenAI-compatible connections also have it in the dashboard, as** Keshni boshqarish o'tish yo'li** ulanishni qo'shish va tahrirlash dialog oynalarida. Bu variant o'z-o'zidan etarli emas. Bilan** Mijoz keshini boshqarish** on automatic (the default), markers are kept only for Claude Code requests, and only when the connection also sets `cache.supportsPromptCaching` to `true`, as in the example below. Ularni har bir mijoz uchun saqlash uchun o'tish yo'lini ochiq qoldiring va sozlang** Mijoz keshini boshqarish** uchun** Har doim saqlang** . `PUT` replaces the whole `cache` object, so send both keys.
 
 ```json
 {
@@ -919,7 +919,7 @@ orqali sozlang** Boshqaruv paneli → sozlamalari → Routing** . Boshqaruv pane
 - `p2c` (ikki tanlov kuchi)
 - `least-used` va `cost-optimized`
 - barcha nomzodlar bo'yicha `auto` — ballga asoslangan
-- `lkgp` (Oxirgi ma'lum bo'lgan yaxshi provayder) — so'nggi muvaffaqiyatli provayderga bog'laydi, keyin esa qoidalarga qaytadi
+- `lkgp` (Oxirgi ma'lum bo'lgan yaxshi provayder) — oxirgi muvaffaqiyatli provayderga bog'laydi, keyin esa qoidalarga qaytadi
 - `context-optimized` — avval eng katta ma'lum kontekst oynasiga ega modelni sinab ko'radi
 - `context-relay` — ustuvor tartibi va suhbat boshqa hisobga o'tganda topshirish xulosasi
 
@@ -965,13 +965,13 @@ Chain: production-fallback
 
 ### Umumiy provayder kombinatsiyalari va marshrutlash naqshlari
 
-OmniRoute da bir nechta provayderlarni birlashtirish va ular o'rtasida marshrutlash uchun namuna namunalari:
+OmniRoute da bir nechta provayderlarni birlashtirish va ular o'rtasida marshrutlash uchun misol namunalari:
 
 #### 1. Kodlash agenti kombinatsiyasi: Cost/Speed Fallback bilan yuqori darajadagi fikrlash
 
 Kodlash agentlari uchun ideal (OpenCode, Claude Code, Cursor, Cline). Dastlab chegaraviy fikrlash modellariga yo'nalishlar, kvotalar tugashi yoki xatolar bo'yicha tez kodlash modellariga qaytish.
 
-- **Boshqaruv paneli** : Combos → Yangi Combo → Nomi: `agent-coding` → Strategiya: `Priority`
+- **Boshqaruv paneli** : Combos → New Combo → Nomi: `agent-coding` → Strategiya: `Priority`
 - **Modellar** :
   1. `claude/claude-sonnet-4-6` (Birlamchi kodlash agenti)
   2. `openai/gpt-4o` (Ikkinchi darajali yuqori quvvatli zaxira)
@@ -1012,7 +1012,7 @@ omniroute combo create free-stack \
 
 #### 3. Multimodal / Vision & Text Pipeline
 
-Tasvirni tushunish va kod yaratishni o'z ichiga olgan ish oqimlari uchun yuqori tezlikda matn yaratish bilan maxsus ko'rish modellarini ulash.
+Tasvirni tushunish va kod ishlab chiqarishni o'z ichiga olgan ish oqimlari uchun yuqori tezlikda matn yaratish bilan maxsus ko'rish modellarini ulash.
 
 - **Naqsh** : Birinchi boʻlib koʻrish qobiliyatiga ega modellar roʻyxatini koʻrsatadigan `Priority` kombinatsiyasi va oxirgi oʻrinda yuqori oʻtkazuvchanlik text/code modeli.
 - **Modellar** :
@@ -1033,7 +1033,7 @@ OmniRoute besh komponentdan iborat provayder darajasidagi chidamlilikni amalga o
    - **So'rovlar orasidagi minimal vaqt** — So'rovlar orasidagi millisekundlardagi minimal bo'shliq
    - **Bir vaqtning o'zida maksimal so'rovlar** — Bir hisob uchun bir vaqtning o'zida maksimal so'rovlar
 
-2. **Ulanishni sovutish** — Qayta urinib ko‘rish mumkin bo‘lgan nosozliklardan so‘ng bitta ulanish uchun har bir autent turi konfiguratsiyasi:
+2. **Ulanishni sovutish** — Qayta urinib ko'rish mumkin bo'lgan nosozliklardan so'ng bitta ulanish uchun autentlik turidagi konfiguratsiya:
    - **Asosiy sovutish** — Qayta urinish mumkin bo'lgan yuqori oqimdagi nosozliklar uchun standart sovutish oynasi
    - **Upstream qayta urinish boʻyicha maslahatlardan foydalaning** — nufuzli `Retry-After` hurmat qiladi yoki taqdim etilganda maslahatlarni qayta o‘rnatadi
    - **Maksimal orqaga qaytish qadamlari** — Takroriy nosozliklar uchun maksimal eksponensial zaxira darajasi
@@ -1102,7 +1102,7 @@ Sozlamalar sahifasi tartiblangan** 7 ta yorliq** oson navigatsiya uchun:
 | **Tashqi ko'rinish** | Mavzuni boshqarish elementlari (light/dark/system), yon panel koʻrinishi, Cloudflare/Tailscale/ngrok tunnel kartalari uchun panelni almashtirish                                                                           |
 | **AI**               | O'ylash byudjeti (o'tish / avtomatik chiziq / maxsus / adaptiv — ga qarang [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), global tizim taklifi, tezkor kesh statistikasi                                                    |
 | **Xavfsizlik**       | Login/Password sozlamalari, IP Access Control, `/models` uchun API auth, Provayderni bloklash, tezkor inyeksiya himoyasi                                                                                                   |
-| **Marshrutlash**     | Global marshrutlash strategiyasi (Birinchi to'ldirish / Round Robin / P2C / Tasodifiy / Eng kam foydalanilgan / Narx optimallashtirilgan), joker model taxalluslari, zaxira zanjirlar, birlashtirilgan standart sozlamalar |
+| **Marshrutlash**     | Global marshrutlash strategiyasi (Birinchi to‘ldirish / Round Robin / P2C / Tasodifiy / Eng kam foydalanilgan / Narx optimallashtirilgan), joker model taxalluslari, zaxira zanjirlar, birlashtirilgan standart sozlamalar |
 | **Chidamlilik**      | So‘rov navbati, ulanishni sovutish, provayderni to‘xtatuvchini sozlash va sovishini kutish                                                                                                                                 |
 | **Murakkab**         | Global proksi-server konfiguratsiyasi (HTTP/SOCKS5), har bir provayder uchun proksi-serverni bekor qilish                                                                                                                  |
 
@@ -1146,10 +1146,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` mahalliy Deepgram marshrutidir va Deepgram API kalitiga muhtoj. Agar faqat OpenRouter sozlangan bo'lsa, `openrouter/deepgram/nova-3` foydalaning.
+Prefiks provayderni tanlaydi. Agar ushbu provayderda kalit bo'lmasa, so'rov xuddi shu modelni ko'rsatadigan birinchi ulangan provayderga yuboriladi, shuning uchun `deepgram/nova-3` faqat OpenRouter kalitiga ega bo'lsa, OpenRouter orqali o'tadi.
 
 **Nutqdan matnga (transkripsiya)** provayderlar:
 
@@ -1195,7 +1195,7 @@ Har bir kombinatsiya balansini sozlang** Boshqaruv paneli → Combos → Create/
 | **Eng kam ishlatilgan**          | Eng soʻnggi soʻrovlari boʻlgan modelga marshrutlar (kombo koʻrsatkichlardan foydalanadi) |
 | **Narxlari optimallashtirilgan** | Eng arzon modelga marshrutlar (narxlar jadvalidan foydalanadi)                           |
 
-Global birlashtirilgan standart sozlamalarni o'rnatish mumkin** Boshqaruv paneli → sozlamalari → Routing → Combo Standart** . Kombo maqsadli vaqt tugashlari sukut bo'yicha joriy so'rovni kutish vaqtini meros qilib oladi. Foydalanish** Maqsadli vaqt tugashi (sekundlar)** Kombo sukut bo'yicha yoki individual kombinatda faqat qisqaroq maqsadli chegara tezroq qaytishni boshlashi kerak bo'lganda.
+Global birlashtirilgan standart sozlamalarni o'rnatish mumkin** Boshqaruv paneli → sozlamalari → Marshrutlash → Combo Standart sozlamalar** . Kombo maqsadli vaqt tugashlari sukut bo'yicha joriy so'rovni kutish vaqtini meros qilib oladi. Foydalanish** Maqsadli vaqt tugashi (sekundlar)** Kombo standartlarida yoki individual kombinatsiyada faqat har bir maqsad uchun qisqaroq chegara tezroq qaytishni boshlashi kerak.
 
 Nol kechikishli kombinatsiyalangan optimallashtirishlar qo'shiladi. Ketish** Nol kechikish optimallashtirish** bu kechikish funksiyalarining zaxira maqsadlarga erishish, TTFT tarixiga asoslangan maqsadlarni o‘tkazib yuborish yoki zaxira so‘rovlarini siqishni oldini olish uchun o‘chirib qo‘yilgan; routing/request yoqish sozlangan xedjlash, bashoratli TTFT oʻtkazib yuborish va proaktiv qayta siqish imkonini beradi.
 
@@ -1251,19 +1251,19 @@ Avtomatik marshrutizator [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — -da to'li
 
 ---
 
-## 🔌 MCP va A2A integratsiyasi
+## 🔌 MCP & A2A integratsiyasi
 
-OmniRoute ham **MCP serveri** (Model konteksti protokoli), ham **A2A serveri** (Agentdan agentga JSON-RPC 2.0) hisoblanadi. MCP bilan mos keladigan istalgan IDE yoki agent xosti OmniRoute vositalarini toʻgʻridan-toʻgʻri chaqirishi mumkin — qoʻshimcha oʻrama talab qilinmaydi.
+OmniRoute ikkalasi ham an**MCP serveri** (Model kontekst protokoli) va an**A2A serveri** (Agentdan agentga JSON-RPC 2.0). Har qanday MCP-mos keluvchi IDE yoki agent xost OmniRoute vositalariga to'g'ridan-to'g'ri — qo'ng'iroq qilishi mumkin, qo'shimcha o'rash kerak emas.
 
-### MCP transportlari
+### MCP transporti
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Oqimli HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (stdio ishlatishni afzal koʻradigan IDE plaginlari uchun)
+- **Oqimli HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (stdio-ni afzal ko'radigan IDE plaginlari uchun)
 
-### Claude Desktopʼni ulash
+### Claude ish stolini ulang
 
-macOS tizimida `~/Library/Application Support/Claude/claude_desktop_config.json` faylini yoki Windows/Linux tizimidagi muqobil faylni tahrirlang:
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) yoki Windows/Linux dagi ekvivalentini tahrirlang :
 
 ```json
 {
@@ -1276,13 +1276,13 @@ macOS tizimida `~/Library/Application Support/Claude/claude_desktop_config.json`
 }
 ```
 
-### Cursor / Continue / VS Code MCPʼni ulash
+### Ulanish Cursor / Davom etish / VS Code MCP
 
-`http://localhost:20128/api/mcp/sse` SSE URL manzilidan va **Boshqaruv paneli → API kalitlari** boʻlimida yaratilgan Bearer API kalitidan foydalaning.
+SSE URL `http://localhost:20128/api/mcp/sse` va yaratilgan Bearer API kalitidan foydalaning** Boshqaruv paneli → API tugmalari** .
 
-### Qamrovlar
+### Qo'llash sohalari
 
-MCP hozirda 32 ta nomlangan qamrovni belgilaydi. Har bir Bearer kalitini muayyan qamrovlar bilan cheklash mumkin — rasmiy qamrov va vositalar roʻyxati uchun [MCP-SERVER.md](../frameworks/MCP-SERVER.md), JSON-RPC sxemasi uchun esa [A2A-SERVER.md](../frameworks/A2A-SERVER.md) hujjatiga qarang.
+MCP nomlangan doiralarni belgilaydi. Har bir Bearer kaliti muayyan qamrovlar bilan cheklanishi mumkin — vakolatli qamrov va asboblar inventar uchun [MCP-SERVER.md](../frameworks/MCP-SERVER.md) va JSON-RPC sxemasi uchun [A2A-SERVER.md](../frameworks/A2A-SERVER.md) qarang.
 
 ---
 

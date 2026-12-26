@@ -35,9 +35,9 @@ Die beiden Profile sind **Skalierungsoptionen für Bereitstellungen, die an die 
 
 | Service  | Bild                    | Häfen       | Notizen                                                 |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW Index; Persistentes Volume `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW Index; Persistentes Volume `omniroute-qdrant-data` |
 
-**Aktivierung:** Flip `qdrantEnabled = true` in den Einstellungen UI** oder** set `QDRANT_HOST=qdrant` env. Siehe [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) für die Vorrangregeln (Einstellungstabelle → env var → default).
+**Aktivierung:** flip `qdrantEnabled = true` in the Settings UI** oder** set `QDRANT_HOST=qdrant` env. Siehe [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) für die Vorrangregeln (Einstellungstabelle → env var → default).
 
 **Umgebungsvariablen:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (siehe `.env.example` Zeilen 1672–1683).
 
@@ -51,13 +51,13 @@ Die beiden Profile sind **Skalierungsoptionen für Bereitstellungen, die an die 
 
 **Was es hinzufügt:**
 
-| Service   | Bild                              | Häfen  | Notizen                                                                            |
-| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-basierter Tier-1 Router; Persistentes Protokoll-Volume `omniroute_bifrost_logs` |
+| Service   | Bild                              | Häfen  | Notizen                                                                     |
+| --------- | --------------------------------- | ------ | --------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-basierter Tier-1 Router; persistent logs volume `omniroute_bifrost_logs` |
 
 **Aktivierung:** setze `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. Die vorhandene Sidecar-Proxy-Route bei [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (hinzugefügt in PR #4381) übernimmt dies automatisch.
 
-**Umgebungsvariablen:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (siehe `.env.example` Zeilen 1685–1695).
+**Umgebungsvariablen:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (see `.env.example` lines 1685-1695).
 
 ## Was dieser PR ausdrücklich NICHT tut
 
